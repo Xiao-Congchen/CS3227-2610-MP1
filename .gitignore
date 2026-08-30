@@ -1,8 +1,14 @@
+# Agents
+.claude
+.codex
+AGENTS.md
+
 # Compiled class file
 *.class
 
 # Log file
 *.log
+specs/
 
 # BlueJ files
 *.ctxt
