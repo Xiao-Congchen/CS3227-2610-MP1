@@ -1,0 +1,218 @@
+# Prompt Summary
+
+High-level log of prompts and agent interactions, for self-reflection. Each
+entry: what was prompted, how the prompt/design was developed, what was
+produced.
+
+---
+
+## 2026-08-18 — BudgetMax design brainstorm
+
+**Initial prompt:** User wanted to ideate on a Java desktop personal budget
+tracker: a dashboard with current month's categorized in/outflows, a
+transaction list, a receipt-upload section, a smaller recent-months panel, and
+a natural-language text entry box — both the receipt and the text input parsed
+by Gemini into structured transactions for the user to review/edit before
+saving.
+
+**How it was developed:** Ran through the `superpowers:brainstorming` skill.
+Explored the existing repo first — `AGENTS.md` already specified the
+conventions to build against (JavaFX, Gradle, Java 17, layered
+`ui`/`model`/`storage`/`parser`-`command`/`controller` architecture,
+checkstyle, JUnit, auto-save persistence, git conventions); `src/` was still
+empty, so this was a clean-slate design.
+
+Clarified one decision at a time, then proposed the architecture/design in
+sections for approval:
+- Scope: tracker + per-category monthly budget limits (not tracking-only).
+- Categories: hybrid preset + custom (not a fixed enum).
+- Gemini API key: in-app Settings screen (env var as a dev/CI override) —
+  reasoned through why env-var-only is bad UX for a distributed desktop app
+  where each user needs their own key.
+- Receipt input: file picker + drag-and-drop; image discarded after parsing
+  (keep only structured data).
+- Transaction fields: date, description, amount, category, direction, payment
+  method (auto-extracted from receipt when possible), notes (user-entered
+  only).
+- NL text and receipt parsing both support batch results (multiple
+  transactions from one input), not just single.
+- Transaction list: edit + delete on saved transactions, filter by
+  category/date range, sortable.
+- Architecture question from user: is `parser`/`command` even needed if
+  Gemini handles the parsing? Concluded no — that package is templated for a
+  CLI-command app; BudgetMax has no text-command surface. Dropped it in favor
+  of validation living in `model` (all three entry paths — manual, AI-text,
+  AI-receipt — converge on one validated `Transaction` construction path).
+- AI code isolated in its own `ai` package (not folded into `parser`), behind
+  an `AiTransactionParser` interface with a single `GeminiTransactionParser`
+  implementation — clarified that "user supplies their own key" and
+  "provider-agnostic code" are separate concerns; the interface seam is what
+  actually buys testability/future flexibility, not the key's storage
+  location.
+- Storage: single JSON file (`./data/budgetdata.json`), API key kept in a
+  separate `./data/config.properties` (secret vs. app data). Data location
+  question raised explicitly: working-directory-relative `./data/` (matches
+  AGENTS.md §5 and the SE-EDU course convention) chosen over an OS
+  user-data directory, since this is a course project following that
+  template.
+- UI layout iterated twice: first pass was a two-column dashboard/list +
+  upload/trend/text-input layout; user then reordered the right column
+  (recent months → receipt upload → text input, so the two "add a record"
+  entry points sit together) and clarified the right column's panels are
+  sized independently of the left column's split (~45/40/15% height split).
+- Testing iterated: started with unit + gated real-API integration tests +
+  manual UI test plan; user asked for unit/integration/system tiers to all be
+  explicit and for CI (`ci.yml`) to run unit tests on push. Clarified that
+  system/GUI testing stays manual (no TestFX) per user's explicit choice, to
+  avoid CI complexity (headless display setup) for a tier that's low-value to
+  automate here.
+- User asked how to test with a real API key locally while keeping it secret
+  — resolved as: `GEMINI_API_KEY` env var (or Settings UI) for running the
+  app, separate `GEMINI_API_KEY_TEST` env var for the gated integration
+  tests, and an action item to add `data/` to `.gitignore` (currently
+  missing) so neither path can leak a key into a commit.
+
+**Produced:** Full design spec written to
+`logs/specs/2026-08-18-budgetmax-design.md`, covering architecture, data
+model, AI integration, storage schema, UI layout/flows, and testing strategy.
+Spec self-reviewed for placeholders/contradictions/scope before being handed
+back for user review. Next step: user reviews the spec, then the
+`writing-plans` skill turns it into an implementation plan.
+
+---
+
+## 2026-08-30 — Phasing revision: manual-first MVP, AI deferred
+
+**Initial prompt:** User asked to think through the plan step by step,
+critique it for complexity as a first project, and for each design decision
+generate at least 2 alternative approaches (varying in complexity/
+functionality) before picking one. User's own opening idea: defer Gemini
+integration and build manual input first, on the grounds that aiming for AI
+integration as a first milestone is a stretch for keeping the project small
+and shipping something working quickly.
+
+**How it was developed:** Presented three phasing approaches for comparison,
+per the "generate 2+ alternatives" instruction:
+1. Manual-first MVP, AI as Phase 2 (the user's idea) — cuts the highest-risk
+   work (async HTTP off the JavaFX UI thread, external-API error handling,
+   prompt engineering, gated-secret test/CI setup) out of the first
+   milestone; full tracker + budget limits still ships as a complete, useful
+   app in Phase 1.
+2. Full original scope as one continuous build, no phase gate — keeps the
+   spec as-is but doesn't actually reduce first-project risk, since
+   everything still has to work before there's a demoable app.
+3. An even slimmer cut deferring budget limits too — rejected as
+   not worth it: budget limits are cheap once `Category` exists (one small
+   model class + an inline UI field), so splitting them out adds process
+   overhead without addressing the real complexity/risk driver (which is the
+   AI integration, not budgets).
+
+Recommended and the user selected Approach 1. Noted that this required only
+an implementation-order/scope change, not an architecture change — the `ai`
+package was already isolated as its own package in the original spec
+specifically so it could be deferred without redesigning `model`/`storage`/
+`ui`, and the shared "transaction editor" component (used for manual add,
+manual edit, and — later — AI draft review) already meant Phase 2 only needs
+to add a new entry path into an existing component, not build a new one.
+
+Updated `logs/specs/2026-08-18-budgetmax-design.md` throughout to tag every
+Phase-2-only element explicitly (the `ai` package, `ParsedTransactionDraft`,
+`GeminiTransactionParser`, `ApiKeyProvider`, `config.properties`, the
+Settings screen, the Upload Receipt / Add-by-text UI panels, the gated
+real-API tests) and added a Phase 1 UI layout diagram (right column holds
+only Recent Months) alongside the original Phase 2 diagram. CI
+(`.github/workflows/ci.yml`) stays a Phase 1 deliverable, since unit/
+integration tests and checkstyle exist from Phase 1 onward.
+
+Also flagged and left as-is (with the user's awareness): the spec's stated
+date, 2026-08-18, was mis-derived from a file timestamp in the repo rather
+than the actual date when it was written; not renamed since the file path was
+already committed and referenced elsewhere. Added a "Revised: 2026-08-30"
+line to the spec instead of correcting the original date.
+
+**Produced:** `logs/specs/2026-08-18-budgetmax-design.md` restructured into an explicit Phase 1 / Phase 2 split (architecture, data model, AI integration, storage, UI layout, testing, and out-of-scope sections all updated). Next step: hand Phase 1 to the `writing-plans` skill for a detailed implementation plan.
+
+---
+
+## 2026-08-31 — Gradle baseline setup
+
+**Initial prompt:** User provided the Phase 1 project overview for BudgetMax
+and asked to configure Gradle support first: create `settings.gradle`, create
+`build.gradle`, append `data/` to `.gitignore`, and verify the Gradle wrapper
+with `./gradlew --version`.
+
+**How it was developed:** Checked the repo state, confirmed the project was
+still mostly scaffolding, and found `config/checkstyle/checkstyle.xml` already
+present. Added the requested Gradle configuration for Java 17, JavaFX 21.0.2,
+Checkstyle, Shadow JAR packaging, org.json, and JUnit 5. Appended the
+application data ignore rule without removing existing `.gitignore` entries.
+Verification found Java 17 was available, but the Gradle wrapper scripts and
+wrapper JAR were absent from the checkout.
+
+**Produced:** `settings.gradle`, `build.gradle`, and the `data/` ignore entry
+in `.gitignore`. Wrapper verification was blocked because `gradlew`,
+`gradlew.bat`, and `gradle/wrapper/*` did not yet exist.
+
+---
+
+## 2026-09-01 — Phase 1 model slice: Direction enum
+
+**Initial prompt:** User asked to begin the budget tracking model classes one
+by one, stopping after each step for user verification, and preferred
+test-driven development where possible. The first requested model item was an
+enum for inflow and outflow.
+
+**How it was developed:** Followed the approved spec naming, using
+`com.budgetmax.model.Direction` with values `INFLOW` and `OUTFLOW`. Wrote
+`DirectionTest` first to check declaration order, stable `valueOf` names, and
+rejection of lowercase input. Ran the targeted test and observed the expected
+compile failure because `Direction` did not exist, then added the minimal enum
+and reran the targeted and full test tasks.
+
+**Produced:** `src/main/java/com/budgetmax/model/Direction.java` and
+`src/test/java/com/budgetmax/model/DirectionTest.java`. Verified with
+`.\gradlew test --tests com.budgetmax.model.DirectionTest` and
+`.\gradlew test`.
+
+---
+
+## 2026-09-01 — Phase 1 model slice: Category
+
+**Initial prompt:** User approved proceeding to Category after reviewing the
+Direction slice.
+
+**How it was developed:** Kept the work to Step 2 only. Wrote
+`CategoryTest` first using boundary values and equivalence partitions: valid
+custom/preset names, surrounding whitespace, mixed casing, single-letter
+names, empty string, whitespace-only string, null name, starter preset names,
+and immutability of the preset list. Ran the targeted test and observed the
+expected compile failure because `Category` did not exist. Implemented
+`Category` as an immutable Java record with constructor normalization and a
+starter preset list matching the approved spec.
+
+**Produced:** `src/main/java/com/budgetmax/model/Category.java` and
+`src/test/java/com/budgetmax/model/CategoryTest.java`. Verified with
+`.\gradlew test --tests com.budgetmax.model.CategoryTest` and
+`.\gradlew test`.
+
+---
+
+## 2026-09-01 — Phase 1 model slice: BudgetLimit
+
+**Initial prompt:** User asked to proceed with `BudgetLimit` after the
+Category slice.
+
+**How it was developed:** Kept the work to the next single model step and
+used test-driven development. Wrote `BudgetLimitTest` first with boundary and
+equivalence cases: zero monthly limit accepted, positive monthly limit
+accepted, negative monthly limit rejected, null category rejected, and null
+monthly limit rejected. Ran the targeted test and observed the expected
+compile failure because `BudgetLimit` did not exist. Implemented
+`BudgetLimit` as an immutable Java record holding a `Category` and
+`BigDecimal monthlyLimit`, with constructor validation for non-null fields and
+`monthlyLimit >= 0`.
+
+**Produced:** `src/main/java/com/budgetmax/model/BudgetLimit.java` and
+`src/test/java/com/budgetmax/model/BudgetLimitTest.java`. Verified with
+`.\gradlew test --tests com.budgetmax.model.BudgetLimitTest` and
+`.\gradlew test`.
