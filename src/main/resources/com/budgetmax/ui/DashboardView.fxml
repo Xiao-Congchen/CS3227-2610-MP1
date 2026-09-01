@@ -4,6 +4,7 @@
 <?import javafx.scene.chart.PieChart?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -24,11 +25,13 @@
     <HBox spacing="8">
         <VBox spacing="4" alignment="CENTER" HBox.hgrow="ALWAYS">
             <Label text="Inflow / Outflow" style="-fx-font-weight: bold;"/>
-            <PieChart fx:id="inflowOutflowPieChart" legendVisible="true" prefHeight="220"/>
+            <PieChart fx:id="inflowOutflowPieChart" legendVisible="false" prefHeight="220"/>
+            <FlowPane fx:id="inflowOutflowLegend" hgap="12" vgap="4" alignment="CENTER"/>
         </VBox>
         <VBox spacing="4" alignment="CENTER" HBox.hgrow="ALWAYS">
             <Label text="Outflow by Category" style="-fx-font-weight: bold;"/>
-            <PieChart fx:id="categoryPieChart" legendVisible="true" prefHeight="220"/>
+            <PieChart fx:id="categoryPieChart" legendVisible="false" prefHeight="220"/>
+            <FlowPane fx:id="categoryLegend" hgap="12" vgap="4" alignment="CENTER"/>
         </VBox>
     </HBox>
     <Label text="Budgets" style="-fx-font-weight: bold;"/>

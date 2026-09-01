@@ -3,6 +3,7 @@ package com.budgetmax.ui;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,11 +16,14 @@ import com.budgetmax.model.TransactionCategory;
 
 import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.chart.PieChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 public class DashboardController {
@@ -50,7 +54,13 @@ public class DashboardController {
     private PieChart inflowOutflowPieChart;
 
     @FXML
+    private FlowPane inflowOutflowLegend;
+
+    @FXML
     private PieChart categoryPieChart;
+
+    @FXML
+    private FlowPane categoryLegend;
 
     @FXML
     private VBox budgetBarsContainer;
@@ -102,6 +112,10 @@ public class DashboardController {
 
         applyFixedColor(inflowData, INFLOW_COLOR);
         applyFixedColor(outflowData, OUTFLOW_COLOR);
+
+        inflowOutflowLegend.getChildren().setAll(
+                buildLegendItem(INFLOW_COLOR, "Inflow"),
+                buildLegendItem(OUTFLOW_COLOR, "Outflow"));
     }
 
     private void refreshCategoryBreakdown(PeriodFilter periodFilter) {
@@ -113,9 +127,26 @@ public class DashboardController {
                 .toList();
         categoryPieChart.getData().setAll(chartData);
 
+        List<HBox> legendItems = new ArrayList<>();
         for (int i = 0; i < chartData.size(); i++) {
-            applyFixedColor(chartData.get(i), colorForCategory(expensesByCategory.get(i).category()));
+            TransactionCategory category = expensesByCategory.get(i).category();
+            String color = colorForCategory(category);
+            applyFixedColor(chartData.get(i), color);
+            legendItems.add(buildLegendItem(color, category.name()));
         }
+        categoryLegend.getChildren().setAll(legendItems);
+    }
+
+    private HBox buildLegendItem(String color, String label) {
+        Region swatch = new Region();
+        swatch.setMinSize(12, 12);
+        swatch.setPrefSize(12, 12);
+        swatch.setMaxSize(12, 12);
+        swatch.setStyle("-fx-background-color: " + color + "; -fx-background-radius: 2;");
+
+        HBox item = new HBox(4, swatch, new Label(label));
+        item.setAlignment(Pos.CENTER_LEFT);
+        return item;
     }
 
     private void refreshBudgetBars(PeriodFilter periodFilter) {
