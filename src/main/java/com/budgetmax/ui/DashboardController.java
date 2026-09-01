@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.budgetmax.controller.BudgetController;
+import com.budgetmax.model.BudgetLimit;
 import com.budgetmax.model.CategoryExpense;
 import com.budgetmax.model.PeriodFilter;
 import com.budgetmax.model.RemainingBudget;
@@ -17,6 +18,7 @@ import com.budgetmax.model.TransactionCategory;
 import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.chart.PieChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
@@ -85,6 +87,11 @@ public class DashboardController {
     private void onNextMonth() {
         selectedMonth = selectedMonth.plusMonths(1);
         refresh();
+    }
+
+    @FXML
+    private void onAddBudget() {
+        BudgetLimitDialogController.showAddDialog(budgetController);
     }
 
     private void refresh() {
@@ -189,6 +196,9 @@ public class DashboardController {
                 + ": $" + remainingBudget.spent() + " / $" + remainingBudget.limit());
         HBox row = new HBox(8, label, progressBar);
         row.setFillHeight(true);
+        row.setCursor(Cursor.HAND);
+        row.setOnMouseClicked(event -> BudgetLimitDialogController.showEditDialog(budgetController,
+                new BudgetLimit(remainingBudget.category(), remainingBudget.limit())));
         return row;
     }
 

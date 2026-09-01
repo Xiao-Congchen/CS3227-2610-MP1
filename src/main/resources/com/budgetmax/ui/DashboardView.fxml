@@ -34,6 +34,9 @@
             <FlowPane fx:id="categoryLegend" hgap="12" vgap="4" alignment="CENTER"/>
         </VBox>
     </HBox>
-    <Label text="Budgets" style="-fx-font-weight: bold;"/>
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <Label text="Budgets" style="-fx-font-weight: bold;"/>
+        <Button text="+ Add Budget" onAction="#onAddBudget"/>
+    </HBox>
     <VBox fx:id="budgetBarsContainer" spacing="4"/>
 </VBox>
