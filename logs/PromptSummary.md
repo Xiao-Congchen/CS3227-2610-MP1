@@ -345,3 +345,29 @@ and malformed/invalid JSON recovery.
 **Produced:** Added `BudgetLimitStorage` with `saveBudgetLimits` and
 `loadBudgetLimits`, defaulting to `data/limits.JSON`. Verified the focused
 budget-limit storage tests and the full Gradle build.
+
+---
+
+## 2026-09-01 - BudgetController integration point
+
+**Initial prompt:** User asked for a controller to facilitate the JavaFX UI by
+holding `ObservableList`s for transactions, budget limits, transaction
+categories, and payment methods. The controller should own mutations such as
+adding/updating/deleting transactions and setting/removing budget limits, and
+should handle load-on-start and save-on-close behavior.
+
+**How it was developed:** Proposed a small `BudgetController` design and
+received approval to implement it. Used test-driven development to cover
+initial preset category/payment lists, read-only observable accessors, CRUD
+methods for transactions, budget-limit replacement/removal, tracking custom
+categories/payment methods introduced by transactions or limits, loading from
+the storage layer, and saving the current state on close.
+
+**Produced:** Added `BudgetController` in the controller layer, backed by
+private mutable JavaFX `ObservableList`s and public unmodifiable observable
+views for UI binding. The controller accepts `TransactionStorage` and
+`BudgetLimitStorage` for testable persistence, with `defaultController()` for
+the standard `data` files. Follow-up review fixes made transaction updates
+preserve the original id, matched categories/payment methods by normalized
+display name for UI uniqueness, and staged load data before mutating
+observable state.
