@@ -147,6 +147,10 @@ public class BudgetController {
         return BudgetAnalytics.totalExpenses(transactions, category, periodFilter);
     }
 
+    public BigDecimal getTotalIncome(TransactionCategory category, PeriodFilter periodFilter) {
+        return BudgetAnalytics.totalIncome(transactions, category, periodFilter);
+    }
+
     public List<CategoryExpense<TransactionCategory>> getExpensesByTransactionCategory(
             TransactionCategory category, PeriodFilter periodFilter) {
         return BudgetAnalytics.expensesByTransactionCategory(transactions, category, periodFilter);
