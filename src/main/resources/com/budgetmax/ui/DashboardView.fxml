@@ -21,16 +21,24 @@
         <Label fx:id="selectedMonthLabel" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
         <Button fx:id="nextMonthButton" text="▶" onAction="#onNextMonth"/>
     </HBox>
-    <Label fx:id="totalExpensesLabel" style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+    <HBox spacing="24" alignment="CENTER_LEFT"
+          style="-fx-background-color: #f7f7f7; -fx-background-radius: 4;">
+        <padding>
+            <Insets top="8" right="12" bottom="8" left="12"/>
+        </padding>
+        <Label fx:id="inflowLabel" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+        <Label fx:id="outflowLabel" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+        <Label fx:id="netflowLabel" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+    </HBox>
     <HBox spacing="8">
         <VBox spacing="4" alignment="CENTER" HBox.hgrow="ALWAYS">
             <Label text="Inflow / Outflow" style="-fx-font-weight: bold;"/>
-            <PieChart fx:id="inflowOutflowPieChart" legendVisible="false" prefHeight="220"/>
+            <PieChart fx:id="inflowOutflowPieChart" legendVisible="false" labelsVisible="false" prefHeight="220"/>
             <FlowPane fx:id="inflowOutflowLegend" hgap="12" vgap="4" alignment="CENTER"/>
         </VBox>
         <VBox spacing="4" alignment="CENTER" HBox.hgrow="ALWAYS">
             <Label text="Outflow by Category" style="-fx-font-weight: bold;"/>
-            <PieChart fx:id="categoryPieChart" legendVisible="false" prefHeight="220"/>
+            <PieChart fx:id="categoryPieChart" legendVisible="false" labelsVisible="false" prefHeight="220"/>
             <FlowPane fx:id="categoryLegend" hgap="12" vgap="4" alignment="CENTER"/>
         </VBox>
     </HBox>
