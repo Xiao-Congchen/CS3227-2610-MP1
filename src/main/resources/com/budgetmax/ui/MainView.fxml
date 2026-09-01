@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.budgetmax.ui.MainViewController"
+            fitToWidth="true"
+            style="-fx-background-color: #f0f0f0;">
+    <VBox spacing="8" style="-fx-background-color: #f0f0f0;">
+        <padding>
+            <Insets top="8" right="8" bottom="8" left="8"/>
+        </padding>
+        <fx:include fx:id="dashboard" source="DashboardView.fxml"/>
+        <fx:include fx:id="transactionList" source="TransactionListView.fxml" VBox.vgrow="ALWAYS"/>
+    </VBox>
+</ScrollPane>
