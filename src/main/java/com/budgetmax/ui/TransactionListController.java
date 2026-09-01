@@ -1,0 +1,140 @@
+package com.budgetmax.ui;
+
+import java.time.LocalDate;
+
+import com.budgetmax.controller.BudgetController;
+import com.budgetmax.model.Transaction;
+import com.budgetmax.model.TransactionCategory;
+
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
+import javafx.fxml.FXML;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.SelectionMode;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.input.MouseButton;
+import javafx.util.StringConverter;
+
+public class TransactionListController {
+
+    private static final String ALL_CATEGORIES_LABEL = "All Categories";
+
+    @FXML
+    private ComboBox<TransactionCategory> categoryFilter;
+
+    @FXML
+    private DatePicker fromDatePicker;
+
+    @FXML
+    private DatePicker toDatePicker;
+
+    @FXML
+    private TableView<Transaction> transactionTable;
+
+    @FXML
+    private TableColumn<Transaction, LocalDate> dateColumn;
+
+    @FXML
+    private TableColumn<Transaction, String> descriptionColumn;
+
+    @FXML
+    private TableColumn<Transaction, String> categoryColumn;
+
+    @FXML
+    private TableColumn<Transaction, String> directionColumn;
+
+    @FXML
+    private TableColumn<Transaction, String> amountColumn;
+
+    private BudgetController budgetController;
+    private FilteredList<Transaction> filteredTransactions;
+
+    public void init(BudgetController budgetController) {
+        this.budgetController = budgetController;
+
+        setUpColumns();
+        setUpTable();
+        setUpCategoryFilter();
+        setUpFilterListeners();
+        setUpRowDoubleClickToEdit();
+    }
+
+    private void setUpColumns() {
+        dateColumn.setCellValueFactory(data -> new SimpleObjectProperty<>(data.getValue().date()));
+        descriptionColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().description()));
+        categoryColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().transactionCategory().name()));
+        directionColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().direction().name()));
+        amountColumn.setCellValueFactory(data -> new SimpleStringProperty("$" + data.getValue().amount()));
+    }
+
+    private void setUpTable() {
+        filteredTransactions = new FilteredList<>(budgetController.getTransactions(), transaction -> true);
+        SortedList<Transaction> sortedTransactions = new SortedList<>(filteredTransactions);
+        sortedTransactions.comparatorProperty().bind(transactionTable.comparatorProperty());
+        transactionTable.setItems(sortedTransactions);
+        transactionTable.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
+    }
+
+    private void setUpCategoryFilter() {
+        categoryFilter.setItems(FXCollections.observableArrayList());
+        categoryFilter.getItems().add(null);
+        categoryFilter.getItems().addAll(budgetController.getTransactionCategories());
+        categoryFilter.setValue(null);
+        categoryFilter.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(TransactionCategory category) {
+                return category == null ? ALL_CATEGORIES_LABEL : category.name();
+            }
+
+            @Override
+            public TransactionCategory fromString(String text) {
+                throw new UnsupportedOperationException("Category filter is not editable.");
+            }
+        });
+    }
+
+    private void setUpFilterListeners() {
+        categoryFilter.valueProperty().addListener((observable, oldValue, newValue) -> applyFilter());
+        fromDatePicker.valueProperty().addListener((observable, oldValue, newValue) -> applyFilter());
+        toDatePicker.valueProperty().addListener((observable, oldValue, newValue) -> applyFilter());
+    }
+
+    private void setUpRowDoubleClickToEdit() {
+        transactionTable.setOnMouseClicked(event -> {
+            if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
+                Transaction selected = transactionTable.getSelectionModel().getSelectedItem();
+                if (selected != null) {
+                    TransactionEditorController.showEditDialog(budgetController, selected);
+                }
+            }
+        });
+    }
+
+    private void applyFilter() {
+        TransactionCategory selectedCategory = categoryFilter.getValue();
+        LocalDate fromDate = fromDatePicker.getValue();
+        LocalDate toDate = toDatePicker.getValue();
+
+        filteredTransactions.setPredicate(transaction -> {
+            if (selectedCategory != null
+                    && !transaction.transactionCategory().name().equals(selectedCategory.name())) {
+                return false;
+            }
+            if (fromDate != null && transaction.date().isBefore(fromDate)) {
+                return false;
+            }
+            return toDate == null || !transaction.date().isAfter(toDate);
+        });
+    }
+
+    @FXML
+    private void onAddTransaction() {
+        TransactionEditorController.showAddDialog(budgetController);
+    }
+}
