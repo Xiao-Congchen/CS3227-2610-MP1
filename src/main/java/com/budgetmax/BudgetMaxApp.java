@@ -31,7 +31,7 @@ public class BudgetMaxApp extends Application {
         controller.init(budgetController);
 
         primaryStage.setTitle("BudgetMax");
-        primaryStage.setScene(new Scene(root, 700, 900));
+        primaryStage.setScene(new Scene(root, 700, 650));
         primaryStage.setOnCloseRequest(event -> saveOnClose());
         primaryStage.show();
     }

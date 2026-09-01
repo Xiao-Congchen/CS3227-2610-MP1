@@ -113,6 +113,9 @@ public class TransactionListController {
         sortedTransactions.comparatorProperty().bind(transactionTable.comparatorProperty());
         transactionTable.setItems(sortedTransactions);
         transactionTable.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
+        // Columns' prefWidths sum to less than the table's actual width, which otherwise leaves
+        // a blank unlabeled strip after the last column that reads as a phantom extra column.
+        transactionTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
     }
 
     private void setUpCategoryFilter() {

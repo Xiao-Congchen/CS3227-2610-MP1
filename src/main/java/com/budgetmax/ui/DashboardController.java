@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.budgetmax.controller.BudgetController;
 import com.budgetmax.model.BudgetLimit;
@@ -37,20 +39,44 @@ public class DashboardController {
             "#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f",
             "#edc948", "#b07aa1", "#ff9da7", "#9c755f", "#bab0ac");
 
+    // Pastel fill colors for pie slices/legend swatches.
     private static final String INFLOW_COLOR = "#a8e6a3";
     private static final String OUTFLOW_COLOR = "#f6a6a6";
+
+    // Darker, more legible variants of the same green/red for text - reused from the
+    // budget-bar over/under colors below, so the whole dashboard shares one red/green language.
+    private static final String POSITIVE_COLOR = "#5cb85c";
+    private static final String NEGATIVE_COLOR = "#d9534f";
+    private static final String FLOW_VALUE_FONT_STYLE = "-fx-font-size: 20px; -fx-font-weight: bold;";
+    private static final String POSITIVE_TEXT_STYLE =
+            FLOW_VALUE_FONT_STYLE + " -fx-text-fill: " + POSITIVE_COLOR + ";";
+    private static final String NEGATIVE_TEXT_STYLE =
+            FLOW_VALUE_FONT_STYLE + " -fx-text-fill: " + NEGATIVE_COLOR + ";";
+
     private static final String NO_BUDGET_LIMITS_MESSAGE = "No budget limits set yet.";
-    private static final String OVER_BUDGET_STYLE = "-fx-accent: #d9534f;";
-    private static final String UNDER_BUDGET_STYLE = "-fx-accent: #5cb85c;";
+    private static final String OVER_BUDGET_STYLE = "-fx-accent: " + NEGATIVE_COLOR + ";";
+    private static final String UNDER_BUDGET_STYLE = "-fx-accent: " + POSITIVE_COLOR + ";";
     private static final DateTimeFormatter MONTH_LABEL_FORMAT = DateTimeFormatter.ofPattern("MMMM yyyy");
 
     private final Map<String, String> categoryColorsByName = new LinkedHashMap<>();
+    private final Map<String, PieChart.Data> categoryChartDataByName = new LinkedHashMap<>();
+    private PieChart.Data inflowData;
+    private PieChart.Data outflowData;
+
+    @FXML
+    private VBox root;
 
     @FXML
     private Label selectedMonthLabel;
 
     @FXML
-    private Label totalExpensesLabel;
+    private Label inflowValueLabel;
+
+    @FXML
+    private Label outflowValueLabel;
+
+    @FXML
+    private Label netflowValueLabel;
 
     @FXML
     private PieChart inflowOutflowPieChart;
@@ -98,27 +124,53 @@ public class DashboardController {
         selectedMonthLabel.setText(selectedMonth.format(MONTH_LABEL_FORMAT));
         PeriodFilter periodFilter = new PeriodFilter(selectedMonth.atDay(1), selectedMonth.atEndOfMonth());
 
-        refreshTotalExpenses(periodFilter);
+        refreshFlowSummary(periodFilter);
         refreshInflowOutflowBreakdown(periodFilter);
         refreshCategoryBreakdown(periodFilter);
         refreshBudgetBars(periodFilter);
+
+        // Force one top-down layout pass over the whole dashboard after all data is updated,
+        // rather than calling layout() on each PieChart individually. JavaFX's layout is
+        // top-down (parents size children); forcing two sibling leaf nodes to self-layout
+        // separately, out of order relative to their shared parent HBox's own pending pass,
+        // left the charts resolving against stale bounds - this only started once the two
+        // PieCharts were placed in the same row. One pass on the shared root avoids that.
+        root.layout();
     }
 
-    private void refreshTotalExpenses(PeriodFilter periodFilter) {
-        BigDecimal totalExpenses = budgetController.getTotalExpenses(null, periodFilter);
-        totalExpensesLabel.setText("Total Expenses: $" + totalExpenses);
+    private void refreshFlowSummary(PeriodFilter periodFilter) {
+        BigDecimal totalInflow = budgetController.getTotalIncome(null, periodFilter);
+        BigDecimal totalOutflow = budgetController.getTotalExpenses(null, periodFilter);
+        BigDecimal netFlow = totalInflow.subtract(totalOutflow);
+
+        inflowValueLabel.setText("$" + totalInflow);
+        inflowValueLabel.setStyle(POSITIVE_TEXT_STYLE);
+
+        outflowValueLabel.setText("$" + totalOutflow);
+        outflowValueLabel.setStyle(NEGATIVE_TEXT_STYLE);
+
+        netflowValueLabel.setText("$" + netFlow);
+        netflowValueLabel.setStyle(netFlow.signum() < 0 ? NEGATIVE_TEXT_STYLE : POSITIVE_TEXT_STYLE);
     }
 
+    // Data objects are created once and reused across refreshes instead of replacing the whole
+    // list via setAll() with brand-new Data objects every time - the latter makes JavaFX treat
+    // it as "remove all slices, add all new slices", whose default animated transition visibly
+    // lags. Updating an existing Data object's pieValue animates that one slice smoothly instead.
     private void refreshInflowOutflowBreakdown(PeriodFilter periodFilter) {
         BigDecimal totalInflow = budgetController.getTotalIncome(null, periodFilter);
         BigDecimal totalOutflow = budgetController.getTotalExpenses(null, periodFilter);
 
-        PieChart.Data inflowData = new PieChart.Data("Inflow", totalInflow.doubleValue());
-        PieChart.Data outflowData = new PieChart.Data("Outflow", totalOutflow.doubleValue());
-        inflowOutflowPieChart.getData().setAll(inflowData, outflowData);
-
-        applyFixedColor(inflowData, INFLOW_COLOR);
-        applyFixedColor(outflowData, OUTFLOW_COLOR);
+        if (inflowData == null) {
+            inflowData = new PieChart.Data("Inflow", totalInflow.doubleValue());
+            outflowData = new PieChart.Data("Outflow", totalOutflow.doubleValue());
+            inflowOutflowPieChart.getData().setAll(inflowData, outflowData);
+            applyFixedColor(inflowData, INFLOW_COLOR);
+            applyFixedColor(outflowData, OUTFLOW_COLOR);
+        } else {
+            inflowData.setPieValue(totalInflow.doubleValue());
+            outflowData.setPieValue(totalOutflow.doubleValue());
+        }
 
         inflowOutflowLegend.getChildren().setAll(
                 buildLegendItem(INFLOW_COLOR, "Inflow"),
@@ -129,18 +181,34 @@ public class DashboardController {
         List<CategoryExpense<TransactionCategory>> expensesByCategory =
                 budgetController.getExpensesByTransactionCategory(null, periodFilter);
 
-        List<PieChart.Data> chartData = expensesByCategory.stream()
-                .map(expense -> new PieChart.Data(expense.category().name(), expense.amount().doubleValue()))
+        Set<String> currentNames = expensesByCategory.stream()
+                .map(expense -> expense.category().name())
+                .collect(Collectors.toSet());
+        List<String> namesToRemove = categoryChartDataByName.keySet().stream()
+                .filter(name -> !currentNames.contains(name))
                 .toList();
-        categoryPieChart.getData().setAll(chartData);
+        for (String name : namesToRemove) {
+            categoryPieChart.getData().remove(categoryChartDataByName.remove(name));
+        }
 
         List<HBox> legendItems = new ArrayList<>();
-        for (int i = 0; i < chartData.size(); i++) {
-            TransactionCategory category = expensesByCategory.get(i).category();
+        for (CategoryExpense<TransactionCategory> expense : expensesByCategory) {
+            TransactionCategory category = expense.category();
+            String name = category.name();
             String color = colorForCategory(category);
-            applyFixedColor(chartData.get(i), color);
-            legendItems.add(buildLegendItem(color, category.name()));
+
+            PieChart.Data data = categoryChartDataByName.get(name);
+            if (data == null) {
+                data = new PieChart.Data(name, expense.amount().doubleValue());
+                categoryChartDataByName.put(name, data);
+                categoryPieChart.getData().add(data);
+                applyFixedColor(data, color);
+            } else {
+                data.setPieValue(expense.amount().doubleValue());
+            }
+            legendItems.add(buildLegendItem(color, name));
         }
+
         categoryLegend.getChildren().setAll(legendItems);
     }
 

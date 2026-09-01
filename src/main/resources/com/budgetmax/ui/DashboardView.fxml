@@ -8,7 +8,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx"
+<VBox fx:id="root" xmlns="http://javafx.com/javafx"
       xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.budgetmax.ui.DashboardController"
       spacing="8"
@@ -16,19 +16,28 @@
     <padding>
         <Insets top="12" right="12" bottom="12" left="12"/>
     </padding>
-    <HBox spacing="8" alignment="CENTER_LEFT">
+    <HBox spacing="8" alignment="CENTER">
         <Button fx:id="previousMonthButton" text="◀" onAction="#onPreviousMonth"/>
         <Label fx:id="selectedMonthLabel" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
         <Button fx:id="nextMonthButton" text="▶" onAction="#onNextMonth"/>
     </HBox>
-    <HBox spacing="24" alignment="CENTER_LEFT"
+    <HBox spacing="24" alignment="CENTER"
           style="-fx-background-color: #f7f7f7; -fx-background-radius: 4;">
         <padding>
-            <Insets top="8" right="12" bottom="8" left="12"/>
+            <Insets top="10" right="12" bottom="10" left="12"/>
         </padding>
-        <Label fx:id="inflowLabel" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
-        <Label fx:id="outflowLabel" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
-        <Label fx:id="netflowLabel" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <Label text="Inflow" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: black;"/>
+            <Label fx:id="inflowValueLabel"/>
+        </HBox>
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <Label text="Outflow" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: black;"/>
+            <Label fx:id="outflowValueLabel"/>
+        </HBox>
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <Label text="Netflow" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: black;"/>
+            <Label fx:id="netflowValueLabel"/>
+        </HBox>
     </HBox>
     <HBox spacing="8">
         <VBox spacing="4" alignment="CENTER" HBox.hgrow="ALWAYS">
