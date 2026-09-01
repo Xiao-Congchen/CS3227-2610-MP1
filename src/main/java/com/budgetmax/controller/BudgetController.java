@@ -1,11 +1,16 @@
 package com.budgetmax.controller;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
 
+import com.budgetmax.model.BudgetAnalytics;
 import com.budgetmax.model.BudgetLimit;
+import com.budgetmax.model.CategoryExpense;
 import com.budgetmax.model.PaymentMethod;
+import com.budgetmax.model.PeriodFilter;
+import com.budgetmax.model.RemainingBudget;
 import com.budgetmax.model.Transaction;
 import com.budgetmax.model.TransactionCategory;
 import com.budgetmax.storage.BudgetLimitStorage;
@@ -45,6 +50,10 @@ public class BudgetController {
 
     public ObservableList<Transaction> getTransactions() {
         return readonlyTransactions;
+    }
+
+    public List<Transaction> queryTransactions(PeriodFilter periodFilter) {
+        return BudgetAnalytics.transactionsInPeriod(transactions, periodFilter);
     }
 
     public ObservableList<BudgetLimit> getBudgetLimits() {
@@ -132,6 +141,24 @@ public class BudgetController {
     public void saveOnClose() throws IOException {
         transactionStorage.saveTransactions(transactions);
         budgetLimitStorage.saveBudgetLimits(budgetLimits);
+    }
+
+    public BigDecimal getTotalExpenses(TransactionCategory category, PeriodFilter periodFilter) {
+        return BudgetAnalytics.totalExpenses(transactions, category, periodFilter);
+    }
+
+    public List<CategoryExpense<TransactionCategory>> getExpensesByTransactionCategory(
+            TransactionCategory category, PeriodFilter periodFilter) {
+        return BudgetAnalytics.expensesByTransactionCategory(transactions, category, periodFilter);
+    }
+
+    public List<CategoryExpense<PaymentMethod>> getExpensesByPaymentMethod(
+            PaymentMethod paymentMethod, PeriodFilter periodFilter) {
+        return BudgetAnalytics.expensesByPaymentMethod(transactions, paymentMethod, periodFilter);
+    }
+
+    public List<RemainingBudget> getRemainingBudgets(TransactionCategory category, PeriodFilter periodFilter) {
+        return BudgetAnalytics.remainingBudgets(transactions, budgetLimits, category, periodFilter);
     }
 
     private int findBudgetLimitIndex(TransactionCategory category) {

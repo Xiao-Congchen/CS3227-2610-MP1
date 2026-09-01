@@ -371,3 +371,35 @@ the standard `data` files. Follow-up review fixes made transaction updates
 preserve the original id, matched categories/payment methods by normalized
 display name for UI uniqueness, and staged load data before mutating
 observable state.
+
+---
+
+## 2026-09-01 - Period-aware analytics and controller queries
+
+**Initial prompt:** User asked to update analytics so expense totals and
+category queries can optionally take a start/end date period, enabling totals
+for all records, a specific category, a specific month/period, or a specific
+period plus category. User also asked to update the integration seams for the
+UI.
+
+**How it was developed:** Proposed a small `PeriodFilter` model with
+inclusive start/end dates and kept existing analytics methods compatible by
+adding overloads rather than replacing them. Used test-driven development to
+cover valid/same-day/invalid period boundaries, inclusive period filtering,
+overall totals, category-only totals, period-only grouping, strict
+category-plus-period queries, payment-method period queries, remaining budget
+calculations within a period, and controller query methods over observable
+state.
+
+**Produced:** Added `PeriodFilter`, period-aware overloads in
+`BudgetAnalytics`, and query methods on `BudgetController` for transactions,
+total expenses, category/payment summaries, and remaining budgets. Analytics
+now treats same-name categories/payment methods as the same logical grouping
+for filtering and grouped totals.
+
+**Follow-up:** User asked to simplify away the overload-heavy shape and use
+optional filter fields instead. Refactored analytics to one public method per
+query type with nullable filters: `null` period means all dates, and `null`
+category/payment means all matching records or groups. Updated
+`BudgetController` to mirror that compact query seam while preserving raw
+observable-list accessors for JavaFX binding.

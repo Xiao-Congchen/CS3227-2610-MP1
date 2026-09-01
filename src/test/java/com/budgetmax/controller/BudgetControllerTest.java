@@ -15,8 +15,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.budgetmax.model.BudgetLimit;
+import com.budgetmax.model.CategoryExpense;
 import com.budgetmax.model.Direction;
 import com.budgetmax.model.PaymentMethod;
+import com.budgetmax.model.PeriodFilter;
+import com.budgetmax.model.RemainingBudget;
 import com.budgetmax.model.Transaction;
 import com.budgetmax.model.TransactionCategory;
 import com.budgetmax.storage.BudgetLimitStorage;
@@ -238,6 +241,113 @@ class BudgetControllerTest {
         assertFalse(limitsFile.toFile().exists());
     }
 
+    @Test
+    void getTransactions_withPeriod_returnsMatchingTransactions() {
+        BudgetController controller = newController();
+        PeriodFilter september = new PeriodFilter(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        Transaction august = transaction(LocalDate.of(2026, 8, 31), "100.00", Direction.OUTFLOW,
+                new TransactionCategory("Food", true), new PaymentMethod("Cash", true));
+        Transaction septemberStart = transaction(LocalDate.of(2026, 9, 1), "10.00", Direction.OUTFLOW,
+                new TransactionCategory("Food", true), new PaymentMethod("Cash", true));
+        Transaction septemberEnd = transaction(LocalDate.of(2026, 9, 30), "5.00", Direction.OUTFLOW,
+                new TransactionCategory("Transport", true), new PaymentMethod("Credit card", true));
+        controller.addTransaction(august);
+        controller.addTransaction(septemberStart);
+        controller.addTransaction(septemberEnd);
+
+        assertEquals(List.of(septemberStart, septemberEnd), controller.queryTransactions(september));
+    }
+
+    @Test
+    void queryTransactions_nullPeriod_returnsAllTransactionsSnapshot() {
+        BudgetController controller = newController();
+        Transaction firstTransaction = foodTransaction();
+        Transaction secondTransaction = customTransaction();
+        controller.addTransaction(firstTransaction);
+        controller.addTransaction(secondTransaction);
+
+        List<Transaction> transactions = controller.queryTransactions(null);
+
+        assertEquals(List.of(firstTransaction, secondTransaction), transactions);
+        assertThrows(UnsupportedOperationException.class, () -> transactions.add(foodTransaction()));
+    }
+
+    @Test
+    void getTotalExpenses_categoryAndPeriod_returnsStrictestTotal() {
+        BudgetController controller = newController();
+        PeriodFilter september = new PeriodFilter(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        TransactionCategory food = new TransactionCategory("Food", true);
+        TransactionCategory transport = new TransactionCategory("Transport", true);
+        controller.addTransaction(transaction(LocalDate.of(2026, 8, 31), "100.00", Direction.OUTFLOW, food,
+                new PaymentMethod("Cash", true)));
+        controller.addTransaction(transaction(LocalDate.of(2026, 9, 1), "10.00", Direction.OUTFLOW, food,
+                new PaymentMethod("Cash", true)));
+        controller.addTransaction(transaction(LocalDate.of(2026, 9, 30), "2.25", Direction.OUTFLOW, food,
+                new PaymentMethod("Credit card", true)));
+        controller.addTransaction(transaction(LocalDate.of(2026, 9, 15), "5.50", Direction.OUTFLOW, transport,
+                new PaymentMethod("Cash", true)));
+
+        assertEquals(new BigDecimal("12.25"), controller.getTotalExpenses(food, september));
+    }
+
+    @Test
+    void getExpensesByTransactionCategory_periodOnly_groupsMatchingTransactions() {
+        BudgetController controller = newController();
+        PeriodFilter september = new PeriodFilter(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        TransactionCategory food = new TransactionCategory("Food", true);
+        TransactionCategory transport = new TransactionCategory("Transport", true);
+        controller.addTransaction(transaction(LocalDate.of(2026, 8, 31), "100.00", Direction.OUTFLOW, food,
+                new PaymentMethod("Cash", true)));
+        controller.addTransaction(transaction(LocalDate.of(2026, 9, 1), "10.00", Direction.OUTFLOW, food,
+                new PaymentMethod("Cash", true)));
+        controller.addTransaction(transaction(LocalDate.of(2026, 9, 15), "5.50", Direction.OUTFLOW, transport,
+                new PaymentMethod("Credit card", true)));
+
+        List<CategoryExpense<TransactionCategory>> expenses = controller.getExpensesByTransactionCategory(
+                null, september);
+
+        assertEquals(List.of(
+                new CategoryExpense<>(food, new BigDecimal("10.00")),
+                new CategoryExpense<>(transport, new BigDecimal("5.50"))), expenses);
+    }
+
+    @Test
+    void getExpensesByPaymentMethod_paymentMethodAndPeriod_returnsStrictestOneItemList() {
+        BudgetController controller = newController();
+        PeriodFilter september = new PeriodFilter(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        PaymentMethod cash = new PaymentMethod("Cash", true);
+        controller.addTransaction(transaction(LocalDate.of(2026, 8, 31), "100.00", Direction.OUTFLOW,
+                new TransactionCategory("Food", true), cash));
+        controller.addTransaction(transaction(LocalDate.of(2026, 9, 1), "10.00", Direction.OUTFLOW,
+                new TransactionCategory("Food", true), cash));
+        controller.addTransaction(transaction(LocalDate.of(2026, 9, 15), "5.50", Direction.OUTFLOW,
+                new TransactionCategory("Transport", true), new PaymentMethod("Credit card", true)));
+
+        List<CategoryExpense<PaymentMethod>> expenses = controller.getExpensesByPaymentMethod(cash, september);
+
+        assertEquals(List.of(new CategoryExpense<>(cash, new BigDecimal("10.00"))), expenses);
+    }
+
+    @Test
+    void getRemainingBudget_budgetLimitAndPeriod_returnsPeriodRemaining() {
+        BudgetController controller = newController();
+        PeriodFilter september = new PeriodFilter(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        TransactionCategory food = new TransactionCategory("Food", true);
+        BudgetLimit foodLimit = new BudgetLimit(food, new BigDecimal("50.00"));
+        controller.setBudgetLimit(foodLimit);
+        controller.addTransaction(transaction(LocalDate.of(2026, 8, 31), "100.00", Direction.OUTFLOW, food,
+                new PaymentMethod("Cash", true)));
+        controller.addTransaction(transaction(LocalDate.of(2026, 9, 1), "15.00", Direction.OUTFLOW, food,
+                new PaymentMethod("Cash", true)));
+
+        List<RemainingBudget> remainingBudget = controller.getRemainingBudgets(food, september);
+
+        assertEquals(List.of(
+                new RemainingBudget(food, new BigDecimal("50.00"), new BigDecimal("15.00"),
+                        new BigDecimal("35.00"))),
+                remainingBudget);
+    }
+
     private BudgetController newController() {
         return new BudgetController(
                 new TransactionStorage(tempDir.resolve("data").resolve("budgetdata.json")),
@@ -262,6 +372,21 @@ class BudgetControllerTest {
                 new TransactionCategory("  work snacks  ", false),
                 new PaymentMethod("  shared card  ", false),
                 "Pantry");
+    }
+
+    private Transaction transaction(
+            LocalDate date,
+            String amount,
+            Direction direction,
+            TransactionCategory transactionCategory,
+            PaymentMethod paymentMethod) {
+        return new Transaction(
+                date,
+                new BigDecimal(amount),
+                direction,
+                transactionCategory,
+                paymentMethod,
+                "Transaction");
     }
 
     private static class FailingLoadBudgetLimitStorage extends BudgetLimitStorage {
