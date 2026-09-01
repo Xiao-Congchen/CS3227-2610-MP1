@@ -16,7 +16,7 @@ java {
 }
 
 application {
-    mainClass = 'com.budgetmax.Launcher'
+    // Override with -PmainClass=com.budgetmax.SomeOtherApp to run a throwaway preview class.
     mainClass = findProperty('mainClass') ?: 'com.budgetmax.Launcher'
 }
 

@@ -42,6 +42,8 @@ public class DashboardController {
     // Pastel fill colors for pie slices/legend swatches.
     private static final String INFLOW_COLOR = "#a8e6a3";
     private static final String OUTFLOW_COLOR = "#f6a6a6";
+    private static final String NO_RECORD_COLOR = "#d3d3d3";
+    private static final String NO_RECORD_LABEL_TEXT = "No Record";
 
     // Darker, more legible variants of the same green/red for text - reused from the
     // budget-bar over/under colors below, so the whole dashboard shares one red/green language.
@@ -60,6 +62,8 @@ public class DashboardController {
 
     private final Map<String, String> categoryColorsByName = new LinkedHashMap<>();
     private final Map<String, PieChart.Data> categoryChartDataByName = new LinkedHashMap<>();
+    private final PieChart.Data inflowOutflowNoRecordData = new PieChart.Data(NO_RECORD_LABEL_TEXT, 1);
+    private final PieChart.Data categoryNoRecordData = new PieChart.Data(NO_RECORD_LABEL_TEXT, 1);
     private PieChart.Data inflowData;
     private PieChart.Data outflowData;
 
@@ -82,10 +86,16 @@ public class DashboardController {
     private PieChart inflowOutflowPieChart;
 
     @FXML
+    private Label inflowOutflowNoRecordLabel;
+
+    @FXML
     private FlowPane inflowOutflowLegend;
 
     @FXML
     private PieChart categoryPieChart;
+
+    @FXML
+    private Label categoryNoRecordLabel;
 
     @FXML
     private FlowPane categoryLegend;
@@ -98,6 +108,8 @@ public class DashboardController {
 
     public void init(BudgetController budgetController) {
         this.budgetController = budgetController;
+        applyFixedColor(inflowOutflowNoRecordData, NO_RECORD_COLOR);
+        applyFixedColor(categoryNoRecordData, NO_RECORD_COLOR);
         budgetController.getTransactions().addListener((ListChangeListener<Object>) change -> refresh());
         budgetController.getBudgetLimits().addListener((ListChangeListener<Object>) change -> refresh());
         refresh();
@@ -160,26 +172,37 @@ public class DashboardController {
     private void refreshInflowOutflowBreakdown(PeriodFilter periodFilter) {
         BigDecimal totalInflow = budgetController.getTotalIncome(null, periodFilter);
         BigDecimal totalOutflow = budgetController.getTotalExpenses(null, periodFilter);
+        boolean hasData = totalInflow.signum() > 0 || totalOutflow.signum() > 0;
 
         if (inflowData == null) {
-            inflowData = new PieChart.Data("Inflow", totalInflow.doubleValue());
-            outflowData = new PieChart.Data("Outflow", totalOutflow.doubleValue());
-            inflowOutflowPieChart.getData().setAll(inflowData, outflowData);
+            inflowData = new PieChart.Data("Inflow", 0);
+            outflowData = new PieChart.Data("Outflow", 0);
             applyFixedColor(inflowData, INFLOW_COLOR);
             applyFixedColor(outflowData, OUTFLOW_COLOR);
-        } else {
-            inflowData.setPieValue(totalInflow.doubleValue());
-            outflowData.setPieValue(totalOutflow.doubleValue());
         }
+        inflowData.setPieValue(totalInflow.doubleValue());
+        outflowData.setPieValue(totalOutflow.doubleValue());
 
-        inflowOutflowLegend.getChildren().setAll(
-                buildLegendItem(INFLOW_COLOR, "Inflow"),
-                buildLegendItem(OUTFLOW_COLOR, "Outflow"));
+        List<HBox> legendItems = new ArrayList<>();
+        if (hasData) {
+            addIfAbsent(inflowOutflowPieChart, inflowData);
+            addIfAbsent(inflowOutflowPieChart, outflowData);
+            legendItems.add(buildLegendItem(INFLOW_COLOR, "Inflow"));
+            legendItems.add(buildLegendItem(OUTFLOW_COLOR, "Outflow"));
+        } else {
+            inflowOutflowPieChart.getData().remove(inflowData);
+            inflowOutflowPieChart.getData().remove(outflowData);
+        }
+        updateNoRecordPlaceholder(inflowOutflowPieChart, inflowOutflowNoRecordLabel, hasData,
+                inflowOutflowNoRecordData);
+
+        inflowOutflowLegend.getChildren().setAll(legendItems);
     }
 
     private void refreshCategoryBreakdown(PeriodFilter periodFilter) {
         List<CategoryExpense<TransactionCategory>> expensesByCategory =
                 budgetController.getExpensesByTransactionCategory(null, periodFilter);
+        boolean hasData = !expensesByCategory.isEmpty();
 
         Set<String> currentNames = expensesByCategory.stream()
                 .map(expense -> expense.category().name())
@@ -208,8 +231,28 @@ public class DashboardController {
             }
             legendItems.add(buildLegendItem(color, name));
         }
+        updateNoRecordPlaceholder(categoryPieChart, categoryNoRecordLabel, hasData, categoryNoRecordData);
 
         categoryLegend.getChildren().setAll(legendItems);
+    }
+
+    private void addIfAbsent(PieChart chart, PieChart.Data data) {
+        if (!chart.getData().contains(data)) {
+            chart.getData().add(data);
+        }
+    }
+
+    // Shows a single grey "No Record" slice with no legend when a chart has nothing to plot,
+    // instead of leaving it blank - keeps the visual style consistent across every month.
+    private void updateNoRecordPlaceholder(PieChart chart, Label noRecordLabel, boolean hasData,
+            PieChart.Data noRecordData) {
+        if (hasData) {
+            chart.getData().remove(noRecordData);
+        } else {
+            addIfAbsent(chart, noRecordData);
+        }
+        noRecordLabel.setVisible(!hasData);
+        noRecordLabel.setManaged(!hasData);
     }
 
     private HBox buildLegendItem(String color, String label) {

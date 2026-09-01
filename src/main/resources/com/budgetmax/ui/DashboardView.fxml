@@ -6,6 +6,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <VBox fx:id="root" xmlns="http://javafx.com/javafx"
@@ -42,12 +43,20 @@
     <HBox spacing="8">
         <VBox spacing="4" alignment="CENTER" HBox.hgrow="ALWAYS">
             <Label text="Inflow / Outflow" style="-fx-font-weight: bold;"/>
-            <PieChart fx:id="inflowOutflowPieChart" legendVisible="false" labelsVisible="false" prefHeight="220"/>
+            <StackPane>
+                <PieChart fx:id="inflowOutflowPieChart" legendVisible="false" labelsVisible="false" prefHeight="220"/>
+                <Label fx:id="inflowOutflowNoRecordLabel" text="No Record" visible="false" managed="false"
+                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #666666;"/>
+            </StackPane>
             <FlowPane fx:id="inflowOutflowLegend" hgap="12" vgap="4" alignment="CENTER"/>
         </VBox>
         <VBox spacing="4" alignment="CENTER" HBox.hgrow="ALWAYS">
             <Label text="Outflow by Category" style="-fx-font-weight: bold;"/>
-            <PieChart fx:id="categoryPieChart" legendVisible="false" labelsVisible="false" prefHeight="220"/>
+            <StackPane>
+                <PieChart fx:id="categoryPieChart" legendVisible="false" labelsVisible="false" prefHeight="220"/>
+                <Label fx:id="categoryNoRecordLabel" text="No Record" visible="false" managed="false"
+                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #666666;"/>
+            </StackPane>
             <FlowPane fx:id="categoryLegend" hgap="12" vgap="4" alignment="CENTER"/>
         </VBox>
     </HBox>
