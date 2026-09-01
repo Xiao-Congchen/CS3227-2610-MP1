@@ -325,3 +325,23 @@ Save writes go through a sibling temp file before replacing the snapshot, and
 load treats corrupted/unexpected persisted data as recoverable by returning an
 empty list. Verified the targeted storage/model tests and the full Gradle
 build.
+
+---
+
+## 2026-09-01 - Budget limit JSON storage
+
+**Initial prompt:** User asked for set budget limits to be stored separately
+in `data/limits.JSON`, with no file saved when there are no limits. On app
+load, an existing `limits.JSON` should be loaded; otherwise the app should
+start with no limits.
+
+**How it was developed:** Proposed and received approval for a small
+`BudgetLimitStorage` class mirroring transaction storage. Used test-driven
+development to cover structured JSON output, round-tripping budget limits,
+missing-file loads, empty-save no-file behavior, deleting an old limits file
+when the list becomes empty, preserving order, preserving custom categories,
+and malformed/invalid JSON recovery.
+
+**Produced:** Added `BudgetLimitStorage` with `saveBudgetLimits` and
+`loadBudgetLimits`, defaulting to `data/limits.JSON`. Verified the focused
+budget-limit storage tests and the full Gradle build.
