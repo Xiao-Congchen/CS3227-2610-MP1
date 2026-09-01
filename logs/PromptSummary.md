@@ -242,3 +242,36 @@ default preset lists. Updated `BudgetLimit` to require a
 `TransactionCategory`, `PaymentMethod`, `TransactionCategoryTest`, and
 `PaymentMethodTest`; removed the old `CategoryTest`. Verified with the
 affected model tests and the full `.\gradlew test` suite.
+
+---
+
+## 2026-09-01 — Phase 1 model slice: Transaction
+
+**Initial prompt:** User asked to model an entire transaction with date,
+amount, direction, transaction category, payment method, description, and then
+clarified that an id should be included and the model should be built.
+
+**How it was developed:** First ideated test cases by field: valid, invalid,
+and boundary cases for id, date, amount, direction, transaction category,
+payment method, and description. After user confirmed adding an id, used
+test-driven development. Wrote `TransactionTest` first to cover a full valid
+transaction, custom category/payment normalization through their model
+constructors, trimmed descriptions, single-character descriptions, smallest
+cent amount, zero/negative amount rejection, and null rejection for every
+required field. Ran the targeted test and observed the expected compile
+failure because `Transaction` did not exist, then implemented an immutable
+`Transaction` record with `UUID id`, `LocalDate date`, positive
+`BigDecimal amount`, `Direction`, `TransactionCategory`, `PaymentMethod`, and
+trimmed non-empty description.
+
+During build verification, Gradle surfaced two project-setup issues from the
+earlier build baseline: `jar` and `shadowJar` both owned `BudgetMax.jar`. Fixed the
+Shadow/application task conflict by disabling the plain `jar` task and making
+distribution tasks depend on `shadowJar`.
+
+**Produced:** Added `src/main/java/com/budgetmax/model/Transaction.java` and
+`src/test/java/com/budgetmax/model/TransactionTest.java`; updated
+`build.gradle`, added `config/checkstyle/suppressions.xml`, and adjusted
+model/test style for Checkstyle. Verified with
+`.\gradlew test --tests com.budgetmax.model.TransactionTest`,
+`.\gradlew test`, and `.\gradlew build`.
