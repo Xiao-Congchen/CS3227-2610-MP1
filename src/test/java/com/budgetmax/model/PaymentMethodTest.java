@@ -9,10 +9,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-public class PaymentMethodTest {
+class PaymentMethodTest {
 
     @Test
-    public void constructor_nameWithSurroundingSpaces_trimsAndCapitalizesName() {
+    void constructor_nameWithSurroundingSpaces_trimsAndCapitalizesName() {
         PaymentMethod paymentMethod = new PaymentMethod("  cash  ", false);
 
         assertEquals("Cash", paymentMethod.name());
@@ -21,7 +21,7 @@ public class PaymentMethodTest {
     }
 
     @Test
-    public void constructor_mixedCaseName_normalizesToFirstLetterCapitalization() {
+    void constructor_mixedCaseName_normalizesToFirstLetterCapitalization() {
         PaymentMethod paymentMethod = new PaymentMethod("cREDIT CARD", true);
 
         assertEquals("Credit card", paymentMethod.name());
@@ -29,29 +29,29 @@ public class PaymentMethodTest {
     }
 
     @Test
-    public void constructor_singleLetterName_capitalizesName() {
+    void constructor_singleLetterName_capitalizesName() {
         PaymentMethod paymentMethod = new PaymentMethod("c", false);
 
         assertEquals("C", paymentMethod.name());
     }
 
     @Test
-    public void constructor_emptyName_exceptionThrown() {
+    void constructor_emptyName_exceptionThrown() {
         assertThrows(IllegalArgumentException.class, () -> new PaymentMethod("", false));
     }
 
     @Test
-    public void constructor_whitespaceOnlyName_exceptionThrown() {
+    void constructor_whitespaceOnlyName_exceptionThrown() {
         assertThrows(IllegalArgumentException.class, () -> new PaymentMethod("   ", false));
     }
 
     @Test
-    public void constructor_nullName_exceptionThrown() {
+    void constructor_nullName_exceptionThrown() {
         assertThrows(NullPointerException.class, () -> new PaymentMethod(null, false));
     }
 
     @Test
-    public void defaultPresets_starterMethods_returnsNormalizedPresetMethods() {
+    void defaultPresets_starterMethods_returnsNormalizedPresetMethods() {
         List<String> presetNames = PaymentMethod.defaultPresets().stream()
                 .map(PaymentMethod::name)
                 .toList();
@@ -66,7 +66,7 @@ public class PaymentMethodTest {
     }
 
     @Test
-    public void defaultPresets_returnedList_exceptionThrownWhenModified() {
+    void defaultPresets_returnedList_exceptionThrownWhenModified() {
         assertThrows(UnsupportedOperationException.class, () -> PaymentMethod.defaultPresets()
                 .add(new PaymentMethod("Paynow", false)));
     }
