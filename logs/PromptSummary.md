@@ -275,3 +275,28 @@ distribution tasks depend on `shadowJar`.
 model/test style for Checkstyle. Verified with
 `.\gradlew test --tests com.budgetmax.model.TransactionTest`,
 `.\gradlew test`, and `.\gradlew build`.
+
+---
+
+## 2026-09-01 — Phase 1 model slice: BudgetAnalytics
+
+**Initial prompt:** User asked to model basic `BudgetAnalytics` as pure
+functions over transactions and budget limits: total expenses, expenses by
+transaction category, expenses by payment method, and remaining budgets.
+User confirmed filtered analytics should return a one-item list for API
+compatibility with the unfiltered list-returning variants.
+
+**How it was developed:** Proposed a small stateless model-layer API and then
+used test-driven development. Wrote `BudgetAnalyticsTest` first to cover empty
+inputs, inflow exclusion, mixed-direction totals, grouped category/payment
+summaries, filtered one-item summaries, no-match zero summaries, all remaining
+budgets, specific remaining budget, zero-spend budget, overspent negative
+remaining, and null input rejection. Ran the targeted test and observed the
+expected compile failure because `BudgetAnalytics`, `CategoryExpense`, and
+`RemainingBudget` did not exist. Implemented the analytics as pure static
+methods with insertion-order grouping and immutable result records.
+
+**Produced:** Added `BudgetAnalytics`, `CategoryExpense`, `RemainingBudget`,
+and `BudgetAnalyticsTest`. Verified with
+`.\gradlew test --tests com.budgetmax.model.BudgetAnalyticsTest` and
+`.\gradlew build`.
