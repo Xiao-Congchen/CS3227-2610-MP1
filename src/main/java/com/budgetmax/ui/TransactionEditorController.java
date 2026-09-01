@@ -15,6 +15,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
@@ -24,6 +25,9 @@ import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
 
 public class TransactionEditorController {
+
+    private static final ButtonType DELETE_BUTTON_TYPE = new ButtonType("Delete", ButtonBar.ButtonData.LEFT);
+    private static final String DELETE_BUTTON_STYLE = "-fx-background-color: #d9534f; -fx-text-fill: white;";
 
     @FXML
     private DatePicker dateField;
@@ -68,7 +72,14 @@ public class TransactionEditorController {
             Dialog<Void> dialog = new Dialog<>();
             dialog.setTitle(transactionOrNull == null ? "Add Transaction" : "Edit Transaction");
             dialog.getDialogPane().setContent(content);
+            if (transactionOrNull != null) {
+                dialog.getDialogPane().getButtonTypes().add(DELETE_BUTTON_TYPE);
+            }
             dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+            if (transactionOrNull != null) {
+                dialog.getDialogPane().lookupButton(DELETE_BUTTON_TYPE).setStyle(DELETE_BUTTON_STYLE);
+            }
 
             // A Dialog's OK button closes the dialog on click no matter what, unless the
             // ActionEvent is explicitly consumed - this filter is what keeps it open on
@@ -78,6 +89,13 @@ public class TransactionEditorController {
                 if (!controller.trySave(budgetController)) {
                     event.consume();
                 }
+            });
+
+            dialog.setResultConverter(buttonType -> {
+                if (buttonType == DELETE_BUTTON_TYPE) {
+                    budgetController.deleteTransaction(transactionOrNull);
+                }
+                return null;
             });
 
             dialog.showAndWait();
