@@ -216,3 +216,29 @@ compile failure because `BudgetLimit` did not exist. Implemented
 `src/test/java/com/budgetmax/model/BudgetLimitTest.java`. Verified with
 `.\gradlew test --tests com.budgetmax.model.BudgetLimitTest` and
 `.\gradlew test`.
+
+---
+
+## 2026-09-01 — Category split into transaction categories and payment methods
+
+**Initial prompt:** User asked to split the existing `Category` model into two
+subclasses, `TransactionCategory` and `PaymentMethod`, with the same
+normalization/validation behavior but separate preset lists.
+
+**How it was developed:** Used test-driven development for the refactor.
+Replaced the old `CategoryTest` with `TransactionCategoryTest` and
+`PaymentMethodTest`, preserving the same boundary and equivalence cases for
+normalization, blank/null rejection, preset flags, and unmodifiable preset
+lists. Updated `BudgetLimitTest` to use `TransactionCategory`, since budget
+limits should map to transaction categories rather than payment methods. Ran
+the affected tests before production changes and observed the expected compile
+failure because the new concrete classes did not exist. Refactored `Category`
+from a record into an abstract base class containing the shared behavior, then
+added concrete `TransactionCategory` and `PaymentMethod` classes with separate
+default preset lists. Updated `BudgetLimit` to require a
+`TransactionCategory`.
+
+**Produced:** Updated `Category` and `BudgetLimit`; added
+`TransactionCategory`, `PaymentMethod`, `TransactionCategoryTest`, and
+`PaymentMethodTest`; removed the old `CategoryTest`. Verified with the
+affected model tests and the full `.\gradlew test` suite.

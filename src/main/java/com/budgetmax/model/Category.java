@@ -1,32 +1,53 @@
 package com.budgetmax.model;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
-public record Category(String name, boolean isPreset) {
-    private static final List<Category> DEFAULT_PRESETS = List.of(
-            new Category("Food", true),
-            new Category("Transport", true),
-            new Category("Utilities", true),
-            new Category("Rent", true),
-            new Category("Entertainment", true),
-            new Category("Healthcare", true),
-            new Category("Shopping", true),
-            new Category("Income", true),
-            new Category("Other", true));
+public abstract class Category {
+    private final String name;
+    private final boolean isPreset;
 
-    public Category {
+    protected Category(String name, boolean isPreset) {
         Objects.requireNonNull(name, "Category name cannot be null.");
 
-        name = normalizeName(name);
-        if (name.isEmpty()) {
+        String normalizedName = normalizeName(name);
+        if (normalizedName.isEmpty()) {
             throw new IllegalArgumentException("Category name cannot be empty.");
         }
+
+        this.name = normalizedName;
+        this.isPreset = isPreset;
     }
 
-    public static List<Category> defaultPresets() {
-        return DEFAULT_PRESETS;
+    public String name() {
+        return name;
+    }
+
+    public boolean isPreset() {
+        return isPreset;
+    }
+
+    @Override
+    public final boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (other == null || getClass() != other.getClass()) {
+            return false;
+        }
+
+        Category category = (Category) other;
+        return isPreset == category.isPreset && name.equals(category.name);
+    }
+
+    @Override
+    public final int hashCode() {
+        return Objects.hash(getClass(), name, isPreset);
+    }
+
+    @Override
+    public final String toString() {
+        return name;
     }
 
     private static String normalizeName(String rawName) {

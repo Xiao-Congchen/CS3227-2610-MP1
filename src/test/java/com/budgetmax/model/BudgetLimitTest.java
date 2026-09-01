@@ -11,7 +11,7 @@ public class BudgetLimitTest {
 
     @Test
     public void constructor_zeroMonthlyLimit_createsBudgetLimit() {
-        Category category = new Category("Food", true);
+        TransactionCategory category = new TransactionCategory("Food", true);
         BudgetLimit budgetLimit = new BudgetLimit(category, BigDecimal.ZERO);
 
         assertEquals(category, budgetLimit.category());
@@ -20,7 +20,7 @@ public class BudgetLimitTest {
 
     @Test
     public void constructor_positiveMonthlyLimit_createsBudgetLimit() {
-        Category category = new Category("Transport", true);
+        TransactionCategory category = new TransactionCategory("Transport", true);
         BigDecimal monthlyLimit = new BigDecimal("123.45");
 
         BudgetLimit budgetLimit = new BudgetLimit(category, monthlyLimit);
@@ -31,7 +31,7 @@ public class BudgetLimitTest {
 
     @Test
     public void constructor_negativeMonthlyLimit_exceptionThrown() {
-        Category category = new Category("Utilities", true);
+        TransactionCategory category = new TransactionCategory("Utilities", true);
 
         assertThrows(IllegalArgumentException.class, () -> new BudgetLimit(category, new BigDecimal("-0.01")));
     }
@@ -43,7 +43,7 @@ public class BudgetLimitTest {
 
     @Test
     public void constructor_nullMonthlyLimit_exceptionThrown() {
-        Category category = new Category("Income", true);
+        TransactionCategory category = new TransactionCategory("Income", true);
 
         assertThrows(NullPointerException.class, () -> new BudgetLimit(category, null));
     }

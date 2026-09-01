@@ -3,24 +3,26 @@ package com.budgetmax.model;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-public class CategoryTest {
+public class TransactionCategoryTest {
 
     @Test
     public void constructor_nameWithSurroundingSpaces_trimsAndCapitalizesName() {
-        Category category = new Category("  food  ", false);
+        TransactionCategory category = new TransactionCategory("  food  ", false);
 
         assertEquals("Food", category.name());
         assertEquals(false, category.isPreset());
+        assertTrue(category instanceof Category);
     }
 
     @Test
     public void constructor_mixedCaseName_normalizesToFirstLetterCapitalization() {
-        Category category = new Category("tRANSPORT", true);
+        TransactionCategory category = new TransactionCategory("tRANSPORT", true);
 
         assertEquals("Transport", category.name());
         assertEquals(true, category.isPreset());
@@ -28,30 +30,30 @@ public class CategoryTest {
 
     @Test
     public void constructor_singleLetterName_capitalizesName() {
-        Category category = new Category("f", false);
+        TransactionCategory category = new TransactionCategory("f", false);
 
         assertEquals("F", category.name());
     }
 
     @Test
     public void constructor_emptyName_exceptionThrown() {
-        assertThrows(IllegalArgumentException.class, () -> new Category("", false));
+        assertThrows(IllegalArgumentException.class, () -> new TransactionCategory("", false));
     }
 
     @Test
     public void constructor_whitespaceOnlyName_exceptionThrown() {
-        assertThrows(IllegalArgumentException.class, () -> new Category("   ", false));
+        assertThrows(IllegalArgumentException.class, () -> new TransactionCategory("   ", false));
     }
 
     @Test
     public void constructor_nullName_exceptionThrown() {
-        assertThrows(NullPointerException.class, () -> new Category(null, false));
+        assertThrows(NullPointerException.class, () -> new TransactionCategory(null, false));
     }
 
     @Test
     public void defaultPresets_starterCategories_returnsNormalizedPresetCategories() {
-        List<String> presetNames = Category.defaultPresets().stream()
-                .map(Category::name)
+        List<String> presetNames = TransactionCategory.defaultPresets().stream()
+                .map(TransactionCategory::name)
                 .toList();
 
         assertIterableEquals(List.of(
@@ -64,12 +66,12 @@ public class CategoryTest {
                 "Shopping",
                 "Income",
                 "Other"), presetNames);
-        Category.defaultPresets().forEach(category -> assertEquals(true, category.isPreset()));
+        TransactionCategory.defaultPresets().forEach(category -> assertEquals(true, category.isPreset()));
     }
 
     @Test
     public void defaultPresets_returnedList_exceptionThrownWhenModified() {
-        assertThrows(UnsupportedOperationException.class, () -> Category.defaultPresets()
-                .add(new Category("Custom", false)));
+        assertThrows(UnsupportedOperationException.class, () -> TransactionCategory.defaultPresets()
+                .add(new TransactionCategory("Custom", false)));
     }
 }
