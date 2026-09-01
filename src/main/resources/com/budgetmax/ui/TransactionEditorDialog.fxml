@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.GridPane?>
+
+<GridPane xmlns="http://javafx.com/javafx"
+          xmlns:fx="http://javafx.com/fxml"
+          fx:controller="com.budgetmax.ui.TransactionEditorController"
+          hgap="8" vgap="8">
+    <padding>
+        <Insets top="12" right="12" bottom="12" left="12"/>
+    </padding>
+    <Label text="Date" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+    <DatePicker fx:id="dateField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+    <Label text="Description" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+    <TextField fx:id="descriptionField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+    <Label text="Amount" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+    <TextField fx:id="amountField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+    <Label text="Direction" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+    <ComboBox fx:id="directionField" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+    <Label text="Category" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+    <ComboBox fx:id="categoryField" editable="true" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+    <Label text="Payment Method" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+    <ComboBox fx:id="paymentMethodField" editable="true" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+
+    <Label fx:id="errorLabel" GridPane.rowIndex="6" GridPane.columnIndex="0" GridPane.columnSpan="2"
+           style="-fx-text-fill: #d9534f;" wrapText="true"/>
+</GridPane>
