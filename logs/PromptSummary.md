@@ -300,3 +300,28 @@ methods with insertion-order grouping and immutable result records.
 and `BudgetAnalyticsTest`. Verified with
 `.\gradlew test --tests com.budgetmax.model.BudgetAnalyticsTest` and
 `.\gradlew build`.
+
+---
+
+## 2026-09-01 - Simplified transaction JSON storage
+
+**Initial prompt:** User simplified the persistence requirement: for now,
+BudgetMax should only save when the app closes, and the storage layer only
+needs two main functions - one to format added transactions into structured
+JSON and save locally, and one to read JSON data back into app-ready
+transactions.
+
+**How it was developed:** Used test-driven development for the storage slice.
+Added tests for creating the local `data` folder and structured JSON file,
+round-tripping transaction values including generated ids, empty saves,
+multi-transaction ordering, custom categories/payment methods, and returning
+an empty list when the file is missing or malformed. Added a
+`Transaction.restore` factory so saved ids can be rehydrated without allowing
+normal callers to provide ids.
+
+**Produced:** Added `TransactionStorage` with `saveTransactions` and
+`loadTransactions`, using org.json and a default `data/budgetdata.json` path.
+Save writes go through a sibling temp file before replacing the snapshot, and
+load treats corrupted/unexpected persisted data as recoverable by returning an
+empty list. Verified the targeted storage/model tests and the full Gradle
+build.

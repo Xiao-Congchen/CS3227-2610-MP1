@@ -45,6 +45,17 @@ public final class Transaction {
         }
     }
 
+    public static Transaction restore(
+            UUID id,
+            LocalDate date,
+            BigDecimal amount,
+            Direction direction,
+            TransactionCategory transactionCategory,
+            PaymentMethod paymentMethod,
+            String description) {
+        return new Transaction(id, date, amount, direction, transactionCategory, paymentMethod, description);
+    }
+
     public UUID id() {
         return id;
     }

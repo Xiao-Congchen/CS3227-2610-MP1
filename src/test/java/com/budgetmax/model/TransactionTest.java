@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -37,6 +38,22 @@ class TransactionTest {
         Transaction secondTransaction = createTransactionWithDescription("Second");
 
         assertNotEquals(firstTransaction.id(), secondTransaction.id());
+    }
+
+    @Test
+    void restore_existingId_preservesId() {
+        UUID id = UUID.fromString("11111111-1111-1111-1111-111111111111");
+
+        Transaction transaction = Transaction.restore(
+                id,
+                LocalDate.of(2026, 9, 1),
+                new BigDecimal("12.50"),
+                Direction.OUTFLOW,
+                new TransactionCategory("Food", true),
+                new PaymentMethod("Cash", true),
+                "Lunch");
+
+        assertEquals(id, transaction.id());
     }
 
     @Test
