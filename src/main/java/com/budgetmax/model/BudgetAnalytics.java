@@ -16,8 +16,21 @@ public final class BudgetAnalytics {
             List<Transaction> transactions, TransactionCategory category, PeriodFilter periodFilter) {
         Objects.requireNonNull(transactions, "Transactions cannot be null.");
 
+        return totalByDirection(transactions, Direction.OUTFLOW, category, periodFilter);
+    }
+
+    public static BigDecimal totalIncome(
+            List<Transaction> transactions, TransactionCategory category, PeriodFilter periodFilter) {
+        Objects.requireNonNull(transactions, "Transactions cannot be null.");
+
+        return totalByDirection(transactions, Direction.INFLOW, category, periodFilter);
+    }
+
+    private static BigDecimal totalByDirection(
+            List<Transaction> transactions, Direction direction, TransactionCategory category,
+            PeriodFilter periodFilter) {
         return filterTransactions(transactions, periodFilter).stream()
-                .filter(transaction -> transaction.direction() == Direction.OUTFLOW)
+                .filter(transaction -> transaction.direction() == direction)
                 .filter(transaction -> category == null || hasSameName(transaction.transactionCategory(), category))
                 .map(Transaction::amount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
