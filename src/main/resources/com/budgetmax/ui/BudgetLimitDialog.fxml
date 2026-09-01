@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.GridPane?>
+
+<GridPane xmlns="http://javafx.com/javafx"
+          xmlns:fx="http://javafx.com/fxml"
+          fx:controller="com.budgetmax.ui.BudgetLimitDialogController"
+          hgap="8" vgap="8">
+    <padding>
+        <Insets top="12" right="12" bottom="12" left="12"/>
+    </padding>
+    <Label text="Category" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+    <ComboBox fx:id="categoryField" editable="true" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+    <Label text="Monthly Limit" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+    <TextField fx:id="monthlyLimitField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+    <Label fx:id="errorLabel" GridPane.rowIndex="2" GridPane.columnIndex="0" GridPane.columnSpan="2"
+           style="-fx-text-fill: #d9534f;" wrapText="true"/>
+</GridPane>
