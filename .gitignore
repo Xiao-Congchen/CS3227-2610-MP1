@@ -14,9 +14,6 @@ AGENTS.md
 specs/
 plans/
 
-# Configuration file
-config/
-
 # BlueJ files
 *.ctxt
 

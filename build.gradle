@@ -40,7 +40,23 @@ test {
     useJUnitPlatform()
 }
 
+jar {
+    enabled = false
+}
+
 shadowJar {
     archiveBaseName.set('BudgetMax')
     archiveClassifier.set('')
+}
+
+tasks.named('startScripts') {
+    dependsOn tasks.named('shadowJar')
+}
+
+tasks.named('distZip') {
+    dependsOn tasks.named('shadowJar')
+}
+
+tasks.named('distTar') {
+    dependsOn tasks.named('shadowJar')
 }
