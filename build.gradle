@@ -17,6 +17,7 @@ java {
 
 application {
     mainClass = 'com.budgetmax.Launcher'
+    mainClass = findProperty('mainClass') ?: 'com.budgetmax.Launcher'
 }
 
 javafx {
