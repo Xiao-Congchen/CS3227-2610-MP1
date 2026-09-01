@@ -1,6 +1,8 @@
 package com.budgetmax.ui;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 
 import com.budgetmax.controller.BudgetController;
 import com.budgetmax.model.Transaction;
@@ -23,6 +25,8 @@ import javafx.util.StringConverter;
 public class TransactionListController {
 
     private static final String ALL_CATEGORIES_LABEL = "All Categories";
+    private static final String DATE_PROMPT = "yyyy-MM-dd";
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
 
     @FXML
     private ComboBox<TransactionCategory> categoryFilter;
@@ -60,8 +64,38 @@ public class TransactionListController {
         setUpColumns();
         setUpTable();
         setUpCategoryFilter();
+        setUpDatePickers();
         setUpFilterListeners();
         setUpRowDoubleClickToEdit();
+    }
+
+    // DatePicker's default text parser uses the system locale's date format. If a typed date
+    // doesn't match that format, the field silently never commits a value - getValue() stays
+    // null forever, so the filter never engages. An explicit, locale-independent converter
+    // makes typed input behave predictably regardless of the machine's locale.
+    private void setUpDatePickers() {
+        StringConverter<LocalDate> converter = new StringConverter<>() {
+            @Override
+            public String toString(LocalDate date) {
+                return date == null ? "" : DATE_FORMAT.format(date);
+            }
+
+            @Override
+            public LocalDate fromString(String text) {
+                if (text == null || text.isBlank()) {
+                    return null;
+                }
+                try {
+                    return LocalDate.parse(text.trim(), DATE_FORMAT);
+                } catch (DateTimeParseException e) {
+                    return null;
+                }
+            }
+        };
+        fromDatePicker.setConverter(converter);
+        fromDatePicker.setPromptText(DATE_PROMPT);
+        toDatePicker.setConverter(converter);
+        toDatePicker.setPromptText(DATE_PROMPT);
     }
 
     private void setUpColumns() {
